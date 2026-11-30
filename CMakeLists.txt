@@ -35,7 +35,7 @@ if(BUILD_TESTING)
     add_executable(integration_tests tests/InitIntegrationTests.cpp)
     target_link_libraries(integration_tests PRIVATE minigit_paths)
     add_test(NAME integration_tests COMMAND integration_tests)
-endif()
+
 
     add_executable(minigit_repository_tests tests/MiniGitRepositoryTests.cpp)
     target_link_libraries(minigit_repository_tests PRIVATE minigit_paths)
