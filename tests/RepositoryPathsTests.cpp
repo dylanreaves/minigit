@@ -19,7 +19,14 @@ bool check(bool condition, const char* message) {
     return true;
 }
 
+bool headExists(const std::string& root = ".minigit"){
+        fs::path headPath = fs::path(root) / "HEAD";
+        return fs::exists(headPath) && is_regular_file(headPath);
+}
+
 int main() {
+    /**************** MILESTONE 1***************************/
+
     // Test 1: Ordinary repository root
     const fs::path root = "course/repo";
     const minigit::RepositoryPaths paths(root);
@@ -54,6 +61,17 @@ int main() {
         rejected = true;
     }
     if (!check(rejected, "reject path outside of repository")) return 1;
+    
+    // Test 7: indexFile returns the correct path
+    if (!check(paths.indexFile() == root / ".minigit" / "index",
+           "index file path for ordinary root")) return 1;
+
+    if (!check(nested.indexFile() == nestedRoot / ".minigit" / "index",
+           "index file path for nested root")) return 1;
+
+    // Test 8: indexFile does not create the index file
+    if (!check(!fs::exists(paths.indexFile()),
+           "index file is not created by getter")) return 1;
 
         // Test 7: Reject empty relative path
     rejected = false;
@@ -72,6 +90,34 @@ int main() {
         rejected = true;
     }
     if (!check(rejected, "reject absolute path")) return 1;
+
+    // Test 7: Verify that headFile() returns the correct path for an ordinary root.
+    if (!check(paths.headFile() == root/".minigit"/"HEAD", "ordinary_root.minigit/HEAD"));
+    
+    // Test 8: Verify that headFile() works with a nested root.
+    if (!check(paths.headFile() == nestedRoot/".minigit"/"HEAD", "nest_ordinary_root.minigit/HEAD"));
+
+    // Test 9: Test when the HEAD file does not exist and confirm the function only returns its path without creating it.
+    if (!check((headExists() == false && paths.headFile() == root/".minigit"/"HEAD"), "ordinary_root.minigit path, head not exist"));
+
+    /**************** MILESTONE 2***************************/
+
+    /*********Test Initialization Directory Path**************/
+    //Normal project root produces the correct .minigit path.
+    if (!check(paths.minigitDirectory() == root / ".minigit", "ordinary repository root/.minigit path"));
+
+    // Normal project root produces the correct Stage path.
+    if (!check(paths.stageDirectory() == root / ".minigit", "ordinary repository root/.minigit path"));
+
+    // Nested project root produces both correct paths.
+    if (!check(paths.minigitDirectory() == nestedRoot / ".minigit", "nest_ordinary_root/.minigit path"));
+    if (!check(paths.stageDirectory() == nestedRoot / "Stage", "nest_ordinary_root/ Stage path"));
+
+    // Calling either function does not create any directories.
+    if (!check(!fs::exists(paths.minigitDirectory()),
+           "minigitDirectory does not create any directories")) return 1;
+    if (!check(!fs::exists(paths.stageDirectory()),
+           "stageDirectory does not create any directories")) return 1;
 
     return 0;
 }

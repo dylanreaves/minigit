@@ -11,9 +11,27 @@ RepositoryPaths::RepositoryPaths(const std::filesystem::path& root)
 const std::filesystem::path& RepositoryPaths::projectRoot() const {
     return rootPath;
 }
-std::filesystem::path RepositoryPaths::commitsDirectory() const {
-    return rootPath / ".minigit" / "commits";
+
+std::filesystem::path RepositoryPaths::minigitDirectory() const{
+    return projectRoot() / ".minigit";
 }
+
+const std::filesystem::path RepositoryPaths::headFile() const {
+   return minigitDirectory() / "HEAD";
+}
+  
+std::filesystem::path RepositoryPaths::indexFile() const {
+    return minigitDirectory() / "index";
+}
+  
+std::filesystem::path RepositoryPaths::commitsDirectory() const {
+    return minigitDirectory() / "commits";
+}
+
+std::filesystem::path RepositoryPaths::stageDirectory() const{
+    return minigitDirectory() / "Stage";
+}
+  
 std::string RepositoryPaths::safeRelativeFile(const std::string& argument) const {
     if (argument.empty()) {
         throw std::invalid_argument("File path cannot be empty");

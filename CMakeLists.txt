@@ -9,9 +9,14 @@ add_library(minigit_paths
     src/PathLab.cpp
     src/RepositoryPaths.cpp
     src/FileSystem.cpp
+    src/MiniGitRepository.cpp
+    src/CommandLineApp.cpp
 )
 
 target_include_directories(minigit_paths PUBLIC include)
+
+add_executable(minigit src/main.cpp)
+target_link_libraries(minigit PRIVATE minigit_paths)
 
 include(CTest)
 
@@ -30,4 +35,13 @@ if(BUILD_TESTING)
     add_executable(integration_tests tests/InitIntegrationTests.cpp)
     target_link_libraries(integration_tests PRIVATE minigit_paths)
     add_test(NAME integration_tests COMMAND integration_tests)
+endif()
+
+    add_executable(minigit_repository_tests tests/MiniGitRepositoryTests.cpp)
+    target_link_libraries(minigit_repository_tests PRIVATE minigit_paths)
+    add_test(NAME minigit_repository_tests COMMAND minigit_repository_tests)
+
+    add_executable(command_line_tests tests/CommandLineTests.cpp)
+    target_link_libraries(command_line_tests PRIVATE minigit_paths)
+    add_test(NAME command_line_tests COMMAND command_line_tests)
 endif()
