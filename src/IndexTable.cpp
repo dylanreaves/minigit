@@ -41,4 +41,24 @@ bool IndexTable::contains(const std::vector<std::string>& entries, const std::st
     return std::find(entries.begin(), entries.end(), path) != entries.end();
 }
 
+void IndexTable::write(const std::vector<std::string>& entries) const {
+    // Truncate: the supplied entries replace the previous index contents.
+    // std::ofstream does not create missing parent directories.
+    std::ofstream output(indexPath, std::ios::binary | std::ios::trunc);
+    if (!output.is_open()) {
+        throw std::runtime_error("Cannot write index: " + indexPath.string());
+    }
+
+    // One project-relative path per line, in the given order.
+    // "\n" is used on every platform so read() sees the same format everywhere.
+    for (const std::string& entry : entries) {
+        output << entry << '\n';
+    }
+
+    output.close();
+    if (!output) {
+        throw std::runtime_error("Cannot finish writing index: " + indexPath.string());
+    }
+}
+
 } // namespace minigit

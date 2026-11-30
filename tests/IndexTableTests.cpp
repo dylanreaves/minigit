@@ -100,5 +100,66 @@ int main() {
                !minigit::IndexTable::contains({}, "notes.txt"),
                "contains returns false for a missing entry")) return 1;
 
+    // ---- write() tests (ADD-2) ----
+
+    // Unrelated file that write() must never touch.
+    const fs::path unrelated = tempRoot / "notes.txt";
+    fileSystem.writeText(unrelated, "unrelated contents");
+
+    // Test 11: Write a single path.
+    index.write({"notes.txt"});
+    if (!check(fileSystem.readBytes(paths.indexFile()) == "notes.txt\n",
+               "write stores a single path on its own line")) return 1;
+
+    // Test 12: Write multiple paths, including nested ones, in order.
+    const std::vector<std::string> written = {"b.txt", "docs/guide.txt", "a.txt", "src/app/main.cpp"};
+    index.write(written);
+    if (!check(fileSystem.readBytes(paths.indexFile()) ==
+                   "b.txt\ndocs/guide.txt\na.txt\nsrc/app/main.cpp\n",
+               "write stores multiple and nested paths in order, one per line")) return 1;
+
+    // Test 13: read() returns exactly what write() saved.
+    if (!check(index.read() == written, "read returns the same entries after write")) return 1;
+
+    // Test 14: Writing replaces the previous contents.
+    index.write({"only.txt"});
+    if (!check(index.read() == std::vector<std::string>{"only.txt"} &&
+               fileSystem.readBytes(paths.indexFile()) == "only.txt\n",
+               "write overwrites the existing index")) return 1;
+
+    // Test 15: An empty vector produces an empty index.
+    index.write({});
+    if (!check(fileSystem.readBytes(paths.indexFile()).empty() && index.read().empty(),
+               "writing an empty vector empties the index")) return 1;
+
+    // Test 16: A missing parent directory is an error and is not created.
+    const fs::path missingParent = tempRoot / "no-such-dir";
+    minigit::IndexTable orphanTable(missingParent / "index");
+    bool missingParentThrew = false;
+    try {
+        orphanTable.write({"notes.txt"});
+    } catch (const std::runtime_error&) {
+        missingParentThrew = true;
+    }
+    if (!check(missingParentThrew && !fs::exists(missingParent),
+               "write fails without creating a missing parent directory")) return 1;
+
+    // Test 17: An invalid destination (a directory) reports an error.
+    const fs::path directoryTarget = tempRoot / "index-is-a-directory";
+    fs::create_directories(directoryTarget);
+    minigit::IndexTable directoryTable(directoryTarget);
+    bool directoryThrew = false;
+    try {
+        directoryTable.write({"notes.txt"});
+    } catch (const std::runtime_error&) {
+        directoryThrew = true;
+    }
+    if (!check(directoryThrew && fs::is_directory(directoryTarget),
+               "write reports an error for an invalid destination")) return 1;
+
+    // Test 18: Unrelated files are unchanged.
+    if (!check(fileSystem.readBytes(unrelated) == "unrelated contents",
+               "write does not modify unrelated files")) return 1;
+
     return 0;
 }
