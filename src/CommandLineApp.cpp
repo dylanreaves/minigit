@@ -2,6 +2,7 @@
 #include "FileSystem.hpp"
 #include "MiniGitRepository.hpp"
 #include "RepositoryPaths.hpp"
+#include "IndexTable.hpp"
 #include <exception>
 #include <filesystem>
 #include <string>
@@ -34,7 +35,8 @@ int CommandLineApp::runInit() {
         // The current working directory is the project root.
         RepositoryPaths paths(std::filesystem::current_path());
         FileSystem fileSystem;
-        MiniGitRepository repository(paths, fileSystem);
+        IndexTable indexTable(paths.indexFile());
+        MiniGitRepository repository(paths, fileSystem, indexTable);
 
         repository.init();
 
