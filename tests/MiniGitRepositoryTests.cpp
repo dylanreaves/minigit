@@ -1,4 +1,5 @@
 #include "MiniGitRepository.hpp"
+#include "IndexTable.hpp"
 #include <chrono>
 #include <filesystem>
 #include <iostream>
@@ -38,6 +39,7 @@ int main() {
     // Create the supporting objects.
     minigit::RepositoryPaths paths(tempRoot);
     minigit::FileSystem fileSystem;
+    minigit::IndexTable indexTable(paths.indexFile());
 
     // Test 1: Repository is not initialized before construction.
     if (!check(!fileSystem.exists(tempRoot / ".minigit"), "repository initially has no metadata directory")) {
@@ -45,7 +47,7 @@ int main() {
     }
 
     // Test 2: Construct MiniGitRepository.
-    minigit::MiniGitRepository repository(paths, fileSystem);
+    minigit::MiniGitRepository repository(paths, fileSystem, indexTable);
     (void)repository;
 
     if (!check(true, "MiniGitRepository constructs successfully")) {
@@ -125,7 +127,7 @@ int main() {
 
     // Test 11: A nonexistent project root reports an error.
     minigit::RepositoryPaths missingPaths(tempRoot / "does-not-exist");
-    minigit::MiniGitRepository missingRepository(missingPaths, fileSystem);
+    minigit::MiniGitRepository missingRepository(missingPaths, fileSystem, indexTable);
     bool missingRootThrew = false;
     try {
         missingRepository.init();
@@ -142,7 +144,7 @@ int main() {
     fileSystem.createDirectories(fileProject);
     fileSystem.writeText(fileProject / ".minigit", "not a directory");
     minigit::RepositoryPaths filePaths(fileProject);
-    minigit::MiniGitRepository fileRepository(filePaths, fileSystem);
+    minigit::MiniGitRepository fileRepository(filePaths, fileSystem, indexTable);
     bool fileMinigitThrew = false;
     try {
         fileRepository.init();
@@ -155,6 +157,127 @@ int main() {
                "a file named .minigit is reported as an error")) {
         return 1;
     }
+
+    // Test 13: Test uninitialized repositories and ordinary files
+    const fs::path addRoot = tempRoot / "add-project";
+    fileSystem.createDirectories(addRoot);
+
+    minigit::RepositoryPaths addPaths(addRoot);
+    minigit::IndexTable addIndex(addPaths.indexFile());
+
+    minigit::MiniGitRepository addRepo(addPaths, fileSystem, addIndex);
+
+    // Helper: returns true when staging is rejected.
+    const auto rejectsAdd = [&](const std::string& filename) {
+        try {
+            addRepo.addFile(filename);
+        } catch (const std::exception&) {
+            return true;
+        }
+        return false;
+    };
+
+    // Adding files requires repository initialization.
+    fileSystem.writeText(addRoot / "notes.txt", "hello");
+
+    if (!check(rejectsAdd("notes.txt") && !fs::exists(addPaths.minigitDirectory()),
+        "add rejects uninitialized repositories"
+    )) return 1;
+
+    addRepo.init();
+
+    // Stage an ordinary text file.
+    addRepo.addFile("notes.txt");
+
+    if (!check(fileSystem.readBytes(addPaths.stageFile("notes.txt")) == "hello" &&
+        addIndex.read() == std::vector<std::string>{"notes.txt"} &&
+        fileSystem.readBytes(addRoot / "notes.txt") == "hello",
+        "add stages an ordinary file correctly"
+    )) return 1;
+
+    // Test 14: Test nested paths and binary files
+
+    // Nested file staging.
+    fileSystem.createDirectories(addRoot / "docs");
+    fileSystem.writeText(addRoot / "docs" / "guide.txt", "guide contents");
+
+    addRepo.addFile("docs/guide.txt");
+
+    if (!check(fileSystem.readBytes(addPaths.stageFile("docs/guide.txt")) == "guide contents" &&
+        addIndex.read() ==
+            (std::vector<std::string>{
+                "notes.txt",
+                "docs/guide.txt"
+            }),
+        "add preserves nested file paths"
+    )) return 1;
+
+    // Binary file staging.
+    const std::string binaryData("\x00\x01\xFF", 3);
+
+    fileSystem.writeText(addRoot / "binary.dat", binaryData);
+
+    addRepo.addFile("binary.dat");
+
+    if (!check(fileSystem.readBytes(addPaths.stageFile("binary.dat")) == binaryData &&
+        fileSystem.readBytes(addRoot / "binary.dat") == binaryData,
+        "add preserves binary file contents"
+    )) return 1;
+
+    // Test 15: Test re-staging without duplicates
+
+    // Modify an already staged file.
+    fileSystem.writeText(addRoot / "notes.txt", "updated contents");
+
+    addRepo.addFile("notes.txt");
+
+    const std::vector<std::string> expectedEntries = {
+        "notes.txt",
+        "docs/guide.txt",
+        "binary.dat"
+    };
+
+    if (!check(fileSystem.readBytes(addPaths.stageFile("notes.txt")) == "updated contents" &&
+        addIndex.read() == expectedEntries &&
+        fileSystem.readBytes(addRoot / "notes.txt") == "updated contents",
+        "re-staging refreshes copies without duplicates"
+    )) return 1;
+
+    // Test 16:
+
+    // Keep the index state for comparison.
+    const auto originalEntries = addIndex.read();
+
+    if (!check(rejectsAdd("missing.txt") && addIndex.read() == originalEntries,
+        "add rejects nonexistent files"
+    )) return 1;
+
+    if (!check(rejectsAdd("docs") && addIndex.read() == originalEntries,
+        "add rejects directories"
+    )) return 1;
+
+    if (!check(rejectsAdd((addRoot / "notes.txt").string()) && addIndex.read() == originalEntries,
+        "add rejects absolute paths"
+    )) return 1;
+
+    if (!check(rejectsAdd("../outside.txt") && addIndex.read() == originalEntries,
+        "add rejects paths outside the project"
+    )) return 1;
+
+    if (!check(rejectsAdd(".minigit/HEAD") && addIndex.read() == originalEntries,
+        "add rejects repository metadata"
+    )) return 1;
+
+    // Simulate a staging failure with a directory
+    // occupying the destination file path.
+    fileSystem.writeText(addRoot / "blocked.txt", "original contents");
+    fileSystem.createDirectories(addPaths.stageFile("blocked.txt"));
+
+    if (!check(rejectsAdd("blocked.txt") && addIndex.read() == originalEntries &&
+        fileSystem.readBytes(addRoot / "blocked.txt") == "original contents",
+        "failed staging preserves index and source"
+    )) return 1;
+
 
     return 0;
 }

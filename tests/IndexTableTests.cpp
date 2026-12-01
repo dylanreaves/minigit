@@ -40,6 +40,7 @@ int main() {
 
     minigit::RepositoryPaths paths(tempRoot);
     minigit::FileSystem fileSystem;
+    minigit::IndexTable indexTable(paths.indexFile());
 
     // Test 1: Construction with a path that does not exist yet creates nothing.
     const fs::path missingIndex = tempRoot / "missing-index";
@@ -57,7 +58,7 @@ int main() {
                "read reports an error when the index file is missing")) return 1;
 
     // Test 3: Construct with a valid index path from an initialized repository.
-    minigit::MiniGitRepository repository(paths, fileSystem);
+    minigit::MiniGitRepository repository(paths, fileSystem, indexTable);
     repository.init();
     minigit::IndexTable index(paths.indexFile());
     if (!check(fileSystem.readBytes(paths.indexFile()).empty(),
