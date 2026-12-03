@@ -18,3 +18,7 @@ CTestTestfile.cmake
 *.dll
 *.lib
 *.pdb
+ build/
+build-backup/
+build/
+build-backup/
