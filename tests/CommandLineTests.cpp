@@ -105,5 +105,73 @@ int main() {
                fs::is_regular_file(badProject / ".minigit"),
                "initialization failure returns nonzero and reports the error")) return 1;
 
+    
+    // ADD-4 command-line tests.
+
+    // Test 7: Successfully add an ordinary file.
+    fs::current_path(project);
+    std::ofstream(project / "ordinary.txt") << "ordinary file";
+
+    int ordinaryCode = runApp({"add", "ordinary.txt"}, out, err);
+    if (!check(ordinaryCode == 0 &&
+               fs::is_regular_file(project / ".minigit" / "Stage" / "ordinary.txt"),
+               "add successfully stages an ordinary file")) return 1;
+
+    // Test 8: Successfully add a file with a nested path.
+    fs::create_directories(project / "docs");
+    std::ofstream(project / "docs" / "guide.txt") << "nested file";
+
+    int nestedCode = runApp({"add", "docs/guide.txt"}, out, err);
+    if (!check(nestedCode == 0 &&
+               fs::is_regular_file(project / ".minigit" / "Stage" / "docs" / "guide.txt"),
+               "add successfully stages a nested file")) return 1;
+
+    // Test 9: Successful staging returns exit code 0.
+    std::ofstream(project / "success.txt") << "success";
+    if (!check(runApp({"add", "success.txt"}, out, err) == 0,
+               "successful add returns exit code 0")) return 1;
+
+    // Test 10: Reject add without a file argument.
+    if (!check(runApp({"add"}, out, err) == 1 && !err.empty(),
+               "add without a file argument returns 1")) return 1;
+
+    // Test 11: Reject add with too many arguments.
+    if (!check(runApp({"add", "ordinary.txt", "extra"}, out, err) == 1 &&
+               !err.empty(),
+               "add with too many arguments returns 1")) return 1;
+
+    // Test 12: Reject nonexistent files.
+    if (!check(runApp({"add", "missing.txt"}, out, err) == 1 &&
+               !err.empty(),
+               "add rejects nonexistent files")) return 1;
+
+    // Test 13: Reject add outside an initialized repository.
+    const fs::path outsideProject = tempRoot / "outside-project";
+    fs::create_directories(outsideProject);
+    std::ofstream(outsideProject / "outside.txt") << "outside";
+
+    fs::current_path(outsideProject);
+    if (!check(runApp({"add", "outside.txt"}, out, err) == 1 &&
+               !err.empty(),
+               "add outside an initialized repository is rejected")) return 1;
+
+    // Test 14: Failed add commands return exit code 1.
+    fs::current_path(project);
+    std::ofstream(tempRoot / "outside-file.txt") << "outside";
+
+    if (!check(runApp({"add", "../outside-file.txt"}, out, err) == 1 &&
+               !err.empty(),
+               "failed add returns exit code 1")) return 1;
+
+    // Test 15: Existing init command still works.
+    const fs::path initProject = tempRoot / "init-again";
+    fs::create_directories(initProject);
+    fs::current_path(initProject);
+
+    if (!check(runApp({"init"}, out, err) == 0 &&
+               fs::is_directory(initProject / ".minigit"),
+               "init command still works")) return 1;
+
+
     return 0;
 }

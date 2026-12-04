@@ -18,3 +18,10 @@ CTestTestfile.cmake
 *.dll
 *.lib
 *.pdb
+ build/
+build-backup/
+build/
+build-backup/
+.minigit/
+test-add.txt
+build/*

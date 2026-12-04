@@ -2,6 +2,8 @@
 #include <filesystem>
 #include <stdexcept>
 
+namespace fs = std::filesystem;
+
 namespace minigit {
 
 MiniGitRepository::MiniGitRepository(RepositoryPaths& paths,FileSystem& fileSystem, IndexTable& indexTable)
@@ -9,7 +11,6 @@ MiniGitRepository::MiniGitRepository(RepositoryPaths& paths,FileSystem& fileSyst
 }
 
 void MiniGitRepository::init() {
-    namespace fs = std::filesystem;
 
     // The project root must be an existing directory.
     if (!fs::is_directory(paths.projectRoot())) {
@@ -39,7 +40,6 @@ void MiniGitRepository::init() {
 
 
 void MiniGitRepository::addFile(const std::string& argument) {
-    namespace fs = std::filesystem;
 
     // 1. Verify that the repository has been initialized.
     if (!fs::is_directory(paths.minigitDirectory()) ||

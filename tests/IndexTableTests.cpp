@@ -12,6 +12,7 @@
 
 namespace fs = std::filesystem;
 
+
 bool check(bool condition, const char* message) {
     if (!condition) {
         std::cerr << "FAILED: " << message << '\n';
@@ -27,14 +28,15 @@ int main() {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const fs::path tempRoot = fs::temp_directory_path() / ("minigit-index-" + std::to_string(stamp));
 
-    // Remove the temporary directory after testing.
+
     struct Cleanup {
         fs::path path;
         ~Cleanup() {
             std::error_code ec;
             fs::remove_all(path, ec);
         }
-    } cleanup{tempRoot};
+    } 
+        cleanup{tempRoot};
 
     fs::create_directories(tempRoot);
 
