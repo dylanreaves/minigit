@@ -65,7 +65,9 @@ int CommandLineApp::runAdd(const std::string& filePath) {
         // The current working directory is the project root.
         RepositoryPaths paths(std::filesystem::current_path());
         FileSystem fileSystem;
-        MiniGitRepository repository(paths, fileSystem);
+        IndexTable indexTable(paths.indexFile());
+        MiniGitRepository repository(paths, fileSystem, indexTable);
+
 
         repository.addFile(filePath);
 

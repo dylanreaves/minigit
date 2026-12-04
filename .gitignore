@@ -24,4 +24,4 @@ build/
 build-backup/
 .minigit/
 test-add.txt
-build/*x
+build/*
