@@ -22,3 +22,6 @@ CTestTestfile.cmake
 build-backup/
 build/
 build-backup/
+.minigit/
+test-add.txt
+build/*x

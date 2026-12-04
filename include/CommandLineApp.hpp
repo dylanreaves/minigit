@@ -1,11 +1,12 @@
 #pragma once
 #include <iostream>
 #include <ostream>
+#include <string>
 
 namespace minigit {
 
 // Small command-line front end for MiniGit.
-// Currently supports only: minigit init
+// supports: minigit init and minigit add <file> 
 class CommandLineApp {
     public:
         // Output streams are injectable so tests can capture messages.
@@ -19,6 +20,7 @@ class CommandLineApp {
         std::ostream& err;
 
         int runInit();
+        int runAdd(const std::string& filePath);
 };
 
 } // namespace minigit

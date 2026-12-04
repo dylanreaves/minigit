@@ -3,13 +3,14 @@
 #include <stdexcept>
 
 namespace minigit {
+    namespace fs = std::filesystem;
 
 MiniGitRepository::MiniGitRepository(RepositoryPaths& paths,FileSystem& fileSystem, IndexTable& indexTable)
     : paths(paths), fileSystem(fileSystem), indexTable(indexTable) {
 }
 
 void MiniGitRepository::init() {
-    namespace fs = std::filesystem;
+    
 
     // The project root must be an existing directory.
     if (!fs::is_directory(paths.projectRoot())) {
@@ -25,7 +26,7 @@ void MiniGitRepository::init() {
             return;
         }
         throw std::runtime_error("Cannot initialize: " + metadata.string() +
-                                 " exists but is not a directory");
+         " exists but is not a directory");
     }
 
     // Create .minigit/Stage and .minigit/commits (this also creates .minigit).
@@ -35,6 +36,23 @@ void MiniGitRepository::init() {
     // HEAD starts at commit 0; the index starts empty.
     fileSystem.writeText(paths.headFile(), "0");
     fileSystem.writeText(paths.indexFile(), "");
+}
+void MiniGitRepository::addFile(const std::string& filePath) {
+    std::string relativePath = paths.safeRelativeFile(filePath);
+
+    std::filesystem::path source = paths.projectRoot() / relativePath;
+    std::filesystem::path destination = paths.stageDirectory() / relativePath;
+
+    if (!fileSystem.exists(source)) {
+        throw std::runtime_error("File does not exist: " + relativePath);
+    }
+
+    fileSystem.createDirectories(destination.parent_path());
+    
+    if (fileSystem.exists(destination)) {
+        fileSystem.remove(destination);
+    }
+    fileSystem.copy(source, destination);
 }
 
 
