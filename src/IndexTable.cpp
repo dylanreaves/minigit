@@ -61,4 +61,14 @@ void IndexTable::write(const std::vector<std::string>& entries) const {
     }
 }
 
+void IndexTable::clear() const {
+    if (!std::filesystem::exists(indexPath)) {
+        throw std::runtime_error(
+            "Cannot clear missing index: " + indexPath.string()
+        );
+    }
+
+    write({});
+}
+
 } // namespace minigit
