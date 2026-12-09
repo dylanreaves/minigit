@@ -164,5 +164,44 @@ int main() {
     if (!check(fileSystem.readBytes(unrelated) == "unrelated contents",
                "write does not modify unrelated files")) return 1;
 
+    //---- Clear() tests (Commit-4)
+    // Test 19: Clear an index containing one path.
+    index.write({"notes.txt"});
+    index.clear();
+    if (!check(index.read().empty() &&
+               fs::exists(paths.indexFile()),
+               "clear removes one entry but preserves the index file")) return 1;
+
+    // Test 20: Clear multiple paths, including nested paths.
+    index.write({"notes.txt", "docs/guide.txt", "src/app/main.cpp"});
+    index.clear();
+    if (!check(index.read().empty() &&
+               fileSystem.readBytes(paths.indexFile()).empty(),
+               "clear removes multiple and nested paths")) return 1;
+
+    // Test 21: Clear an already empty index.
+    index.clear();
+    if (!check(index.read().empty() &&
+               fs::exists(paths.indexFile()),
+               "clear supports an already empty index")) return 1;
+
+    // Test 22: Clearing a missing index reports an error.
+    const fs::path missingClearIndex = tempRoot / "missing-clear-index";
+    minigit::IndexTable missingClearTable(missingClearIndex);
+    bool clearMissingThrew = false;
+
+    try {
+        missingClearTable.clear();
+    } catch (const std::runtime_error&) {
+        clearMissingThrew = true;
+    }
+
+    if (!check(clearMissingThrew && !fs::exists(missingClearIndex),
+               "clear reports an error without creating a missing index")) return 1;
+
+    // Test 23: Clearing does not modify unrelated files.
+    if (!check(fileSystem.readBytes(unrelated) == "unrelated contents",
+               "clear does not modify unrelated files")) return 1;
+
     return 0;
 }
