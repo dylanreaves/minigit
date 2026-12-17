@@ -12,6 +12,9 @@ add_library(minigit_paths
     src/MiniGitRepository.cpp
     src/CommandLineApp.cpp
     src/IndexTable.cpp
+    src/CommitStore.cpp
+
+
 )
 
 target_include_directories(minigit_paths PUBLIC include)
