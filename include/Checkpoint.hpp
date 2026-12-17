@@ -4,7 +4,6 @@
 #include <map>
 #include <string>
 #include <vector>
-#include <unordered_map>
 #include <stdexcept>
 
 namespace minigit {
@@ -17,7 +16,7 @@ public:
     std::string message;
     std::string time;
     std::vector<std::string> index;
-    std::unordered_map<std::string, std::string> files;
+    std::map<std::string, std::string> files;
 
     // Default constructor
     Checkpoint() = default;
@@ -41,9 +40,6 @@ public:
     const std::string& getTimestamp() const;
     const std::map<std::string, std::string>& getSnapshot() const;
 
-private:
-    std::string timestamp;
-    std::map<std::string, std::string> snapshot;
 };
 
 } // namespace minigit

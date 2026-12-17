@@ -12,10 +12,13 @@ Checkpoint::Checkpoint(
     const std::map<std::string, std::string>& snapshot
 )
     : id(id),
-      message(message),
       parentId(parentId),
-      timestamp(timestamp),
-      snapshot(snapshot) {
+      message(message),
+      time(timestamp),
+      files(snapshot) {
+    for (const auto& entry : files) {
+        index.push_back(entry.first);
+    }
 }
 
 bool Checkpoint::hasParent() const {
@@ -23,12 +26,12 @@ bool Checkpoint::hasParent() const {
 }
 
 bool Checkpoint::contains(const std::string& path) const {
-    return snapshot.find(path) != snapshot.end();
+    return files.find(path) != files.end();
 }
 
 std::string Checkpoint::getContent(const std::string& path) const {
-    const auto it = snapshot.find(path);
-    if (it == snapshot.end()) {
+    const auto it = files.find(path);
+    if (it == files.end()) {
         throw std::out_of_range("Checkpoint does not contain file: " + path);
     }
     return it->second;
@@ -47,11 +50,11 @@ const std::string& Checkpoint::getParentId() const {
 }
 
 const std::string& Checkpoint::getTimestamp() const {
-    return timestamp;
+    return time;
 }
 
 const std::map<std::string, std::string>& Checkpoint::getSnapshot() const {
-    return snapshot;
+    return files;
 }
 
 } // namespace minigit
