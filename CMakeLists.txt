@@ -58,6 +58,14 @@ if(BUILD_TESTING)
 
     add_executable(add_integration_tests tests/AddIntegrationTests.cpp)
     add_test(NAME add_integration_tests COMMAND add_integration_tests $<TARGET_FILE:minigit>)
+
+    add_executable(commit_integration_tests tests/CommitIntegrationTests.cpp)
+    target_link_libraries(commit_integration_tests PRIVATE minigit_paths)
+    add_test(NAME commit_integration_tests COMMAND commit_integration_tests $<TARGET_FILE:minigit>)
+
+    add_executable(commit_store_tests tests/CommitStoreTests.cpp)
+    target_link_libraries(commit_store_tests PRIVATE minigit_paths)
+    add_test(NAME commit_store_tests COMMAND commit_store_tests)
 endif()
 
 
