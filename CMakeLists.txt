@@ -13,6 +13,7 @@ add_library(minigit_paths
     src/CommandLineApp.cpp
     src/IndexTable.cpp
     src/Checkpoint.cpp
+    src/CommitStore.cpp
 )
 
 target_include_directories(minigit_paths PUBLIC include)
@@ -54,6 +55,10 @@ if(BUILD_TESTING)
     add_executable(checkpoint_tests tests/CheckpointTests.cpp)
     target_link_libraries(checkpoint_tests PRIVATE minigit_paths)
     add_test(NAME checkpoint_tests COMMAND checkpoint_tests)
+
+    add_executable(commitstore_tests tests/CommitStoreTests.cpp)
+    target_link_libraries(commitstore_tests PRIVATE minigit_paths)
+    add_test(NAME commitstore_tests COMMAND commitstore_tests)
 
     add_executable(add_integration_tests tests/AddIntegrationTests.cpp)
     add_test(NAME add_integration_tests COMMAND add_integration_tests $<TARGET_FILE:minigit>)
